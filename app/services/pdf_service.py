@@ -26,7 +26,7 @@ class PDFProcessingEngine:
 
             # Trigger OCR fallback if extracted text is negligible (scanned image or vector path)
             if len(raw_text) < 20:
-                pix = page.get_pixmap(dpi=settings.DEFAULT_RENDER_DPI)
+                pix = page.get_pixmap(dpi=settings.DEFAULT_RENDER_DPI) # type: ignore
                 img = Image.open(BytesIO(pix.tobytes("png")))
                 final_text = perform_ocr(img)
                 ocr_used = True
