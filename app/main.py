@@ -1,8 +1,8 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.schemas.document import DocumentProcessingResponse
-from app.services.pdf_service import PDFProcessingEngine
+from app.schemas.document import AdvancedDocumentResponse
+from app.services.pdf_service import AdvancedPDFProcessingEngine
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -25,11 +25,13 @@ def health_check():
 
 @app.post(
     f"{settings.API_V1_STR}/process-pdf",
-    response_model=DocumentProcessingResponse,
+    response_model=AdvancedDocumentResponse,
     status_code=status.HTTP_200_OK
 )
 async def process_pdf(file: UploadFile = File(...)):
-    if not file.filename.lower().endswith(".pdf"): # type: ignore
+    filename = file.filename or "uploaded_document.pdf"
+    
+    if not filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid file format. Uploaded file must be a PDF."
@@ -45,11 +47,10 @@ async def process_pdf(file: UploadFile = File(...)):
         )
 
     try:
-        pages_data = PDFProcessingEngine.process_pdf_document(content)
-        return DocumentProcessingResponse(
-            filename=file.filename, # type: ignore
+        pages_data = AdvancedPDFProcessingEngine.process_document_visually(content)
+        return AdvancedDocumentResponse(
+            filename=filename,
             total_pages=len(pages_data),
-            file_size_bytes=len(content),
             pages=pages_data
         )
     except Exception as e:

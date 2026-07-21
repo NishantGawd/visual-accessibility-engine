@@ -1,16 +1,13 @@
 from pydantic import BaseModel
 from typing import List
 
-class PageExtractionResult(BaseModel):
+class AdvancedPageResult(BaseModel):
     page_number: int
-    width: float
-    height: float
-    text_character_count: int
-    extracted_text: str
-    ocr_fallback_used: bool
+    structured_markdown: str
+    contains_math: bool
+    contains_figures: bool
 
-class DocumentProcessingResponse(BaseModel):
+class AdvancedDocumentResponse(BaseModel):
     filename: str
     total_pages: int
-    file_size_bytes: int
-    pages: List[PageExtractionResult]
+    pages: List[AdvancedPageResult]

@@ -6,3 +6,4 @@ pydantic-settings>=2.2.0
 pymupdf>=1.23.22
 pytesseract>=0.3.10
 pillow>=10.2.0
+google-generativeai>=0.4.0

@@ -3,42 +3,35 @@ from io import BytesIO
 from PIL import Image
 from typing import List
 from app.config import settings
-from app.schemas.document import PageExtractionResult
-from app.services.ocr_service import perform_ocr
+from app.schemas.document import AdvancedPageResult
+from app.services.vision_service import VisionAccessibilityEngine
 
-class PDFProcessingEngine:
+class AdvancedPDFProcessingEngine:
     @staticmethod
-    def process_pdf_document(pdf_bytes: bytes) -> List[PageExtractionResult]:
-        """
-        Parses PDF bytes, extracts native text streams page-by-page,
-        and triggers Tesseract OCR fallback if native text is absent.
-        """
+    def process_document_visually(pdf_bytes: bytes) -> List[AdvancedPageResult]:
         doc = fitz.open(stream=pdf_bytes, filetype="pdf")
         results = []
 
         for page_num in range(len(doc)):
             page = doc[page_num]
-            rect = page.rect
-            raw_text = page.get_text("text").strip() # type: ignore
             
-            ocr_used = False
-            final_text = raw_text
-
-            # Trigger OCR fallback if extracted text is negligible (scanned image or vector path)
-            if len(raw_text) < 20:
-                pix = page.get_pixmap(dpi=settings.DEFAULT_RENDER_DPI) # type: ignore
-                img = Image.open(BytesIO(pix.tobytes("png")))
-                final_text = perform_ocr(img)
-                ocr_used = True
+            # Render page to high-res image for the vision model
+            pix = page.get_pixmap(dpi=settings.DEFAULT_RENDER_DPI)
+            img = Image.open(BytesIO(pix.tobytes("png")))
+            
+            # Extract structured layout, math, and chart descriptions via Gemini
+            structured_content = VisionAccessibilityEngine.extract_accessible_layout(img)
+            
+            # Determine flags for the mobile app to trigger specific audio engines
+            has_math = "$" in structured_content
+            has_figures = "[Figure Description:" in structured_content
 
             results.append(
-                PageExtractionResult(
+                AdvancedPageResult(
                     page_number=page_num + 1,
-                    width=rect.width,
-                    height=rect.height,
-                    text_character_count=len(final_text),
-                    extracted_text=final_text,
-                    ocr_fallback_used=ocr_used
+                    structured_markdown=structured_content,
+                    contains_math=has_math,
+                    contains_figures=has_figures
                 )
             )
 
