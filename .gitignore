@@ -9,5 +9,3 @@ __pycache__/
 
 # Environment variables (Never commit API keys!)
 .env
-API Keys.txt
-*.txt
